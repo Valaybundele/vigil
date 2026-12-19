@@ -1,24 +1,33 @@
 # Evidence-Driven Failure Diagnosis and Recovery for Video Object Segmentation
 
-Anonymous authors
+Anonymous authors · Code for **VIGIL**
 
-Weights: link will be added upon publication.
+<p align="center">
+  <img src="assets/teaser.png" width="100%">
+</p>
 
-Official code for **VIGIL**.
+When the target leaves the view, SAM 3 switches to a look-alike and does not recover. VIGIL detects the
+error, erases the wrong mask (orange) and re-identifies the target when it returns. Green masks have
+IoU > 0.5 with the ground truth; red masks do not.
 
-VIGIL adds failure diagnosis and recovery to SAM 3. A training-free sequential **failure detector**
-accumulates evidence from the tracker's temporal dynamics and decides when the track is inspected.
-A single VLM **corrector** then judges whether the track is correct and, if it is not, localizes the
-target or reports that the target is not visible. Before answering, the corrector can request
-close-ups of the query frame (**active zoom**). A correction is written into the tracker's memory only
-when the corrector is confident (**confidence-aware commitment**). The corrector sees the tracker
-only through outlines drawn on the frames and acts only through box or empty-mask prompts, so it
-also runs on SAM 2.1 and SeC without retraining.
+## Overview
 
-| Component | Model |
-|---|---|
-| Tracker | [SAM 3](https://github.com/facebookresearch/sam3) |
-| Corrector | Qwen3.5-4B + LoRA (`<weights-url>`) |
+<p align="center">
+  <img src="assets/pipeline.png" width="100%">
+</p>
+
+VIGIL adds failure diagnosis and recovery to a frozen SAM 3 tracker.
+
+- **When to inspect.** A training-free **failure detector** accumulates evidence from the tracker's
+  own temporal dynamics and calls for an inspection only when a failure is likely.
+- **What is wrong, and where.** A single VLM **corrector** (Qwen3.5-4B + LoRA) judges whether the
+  track is correct and, if it is not, localizes the target or reports that it is not visible. Before
+  it answers, it can request close-ups of the query frame (**active zoom**).
+- **Whether to commit.** A correction is written into the tracker's memory only when the corrector is
+  confident (**confidence-aware commitment**).
+
+The corrector sees the tracker only through outlines drawn on the frames and acts only through box or
+empty-mask prompts. The same corrector therefore also runs on SAM 2.1 and SeC without retraining.
 
 ## Results
 
@@ -27,14 +36,14 @@ also runs on SAM 2.1 and SeC without retraining.
 | SAM 3 | 84.4 | 80.4 | 88.4 | 88.2 | 84.4 | 92.2 | 72.9 | 71.1 | 74.8 |
 | VIGIL | **85.6** | **81.5** | **89.6** | **89.8** | **85.7** | **93.8** | **75.8** | **73.9** | **77.6** |
 
-SeCVOS (J&F by number of scene changes):
+SeCVOS, J&F by number of scene changes:
 
 | Method | 0 changes | 1 change | ≥2 changes | Overall |
 |---|---|---|---|---|
 | SAM 3 | 87.1 | 74.6 | 69.3 | 74.2 |
 | VIGIL | **87.4** | **80.7** | **77.1** | **79.5** |
 
-Other trackers (SeCVOS J&F by number of scene changes, LVOS v2 val J&F):
+Other trackers, same corrector without retraining (SeCVOS J&F by number of scene changes, and LVOS v2 val J&F):
 
 | Tracker | 0 changes | 1 change | ≥2 changes | Overall | LVOS v2 |
 |---|---|---|---|---|---|
@@ -43,7 +52,7 @@ Other trackers (SeCVOS J&F by number of scene changes, LVOS v2 val J&F):
 | SAM 2.1 | 79.4 | 58.5 | 52.4 | 58.2 | 84.1 |
 | SAM 2.1 + VIGIL | **85.2** | **73.5** | **70.5** | **73.6** | **86.3** |
 
-Failure detector alone (precision / recall of failures lasting at least 1 s, %):
+Failure detector alone, precision / recall (%) of failures that last at least 1 s:
 
 | Tracker | SA-V test | LVOS v2 val | SeCVOS |
 |---|---|---|---|
@@ -51,7 +60,25 @@ Failure detector alone (precision / recall of failures lasting at least 1 s, %):
 | SAM 2.1 | 45 / 87 | 63 / 91 | 57 / 89 |
 | SeC | 55 / 75 | 61 / 75 | 49 / 77 |
 
+## Repository layout
+
+```
+vigil/
+  run.py                 evaluation driver: propagation, detector, corrector calls, commitment
+  sam3_tracker.py        SAM 3 loading, re-prompting, data loading and mask writing
+  detector/              failure detector (training-free)
+  corrector.py           VLM corrector: verdict, box and confidence
+  corrector_prompt.py    corrector prompt
+  corrector_views.py     frames and outlines shown to the corrector
+  zoom.py                active zoom
+  frame_selection.py     exemplar and context frames shown to the corrector
+  transfer/              SAM 2.1 and SeC adapters and driver
+scripts/                 one run script per benchmark, scoring scripts
+```
+
 ## Installation
+
+Tested with Python 3.12 and PyTorch 2.8. One 24 GB GPU is enough for SAM 3 and the corrector.
 
 ```bash
 git clone https://github.com/facebookresearch/sam3
@@ -60,18 +87,17 @@ pip install -e sam3
 pip install -r requirements.txt
 ```
 
-SAM 3 weights are fetched from [facebook/sam3](https://huggingface.co/facebook/sam3) on first use.
+SAM 3 weights are downloaded from [facebook/sam3](https://huggingface.co/facebook/sam3) on first use.
 
 ## Weights
 
+The corrector weights (Qwen3.5-4B base and LoRA adapter) will be linked here upon publication.
+
 ```bash
-huggingface-cli download <weights-url> --local-dir models/vigil-corrector
+hf download <weights-repo> --local-dir models/vigil-corrector
 export CORRECTOR_BASE=models/vigil-corrector/base
 export CORRECTOR_ADAPTER=models/vigil-corrector/adapter
 ```
-
-`<weights-url>`: link will be added upon publication. `CORRECTOR_BASE` is the corrector's Qwen3.5-4B base
-model and `CORRECTOR_ADAPTER` its LoRA adapter.
 
 ## Data
 
@@ -80,13 +106,18 @@ model and `CORRECTOR_ADAPTER` its LoRA adapter.
 | SA-V test | [SA-V](https://ai.meta.com/datasets/segment-anything-video/) | `SAV_ROOT` | `JPEGImages_24fps/`, `Annotations_6fps/` |
 | LVOS v2 val | [LVOS](https://github.com/LingyiHongfd/LVOS) | `LVOS_ROOT` | `valid/JPEGImages/`, `valid/Annotations/` |
 | SeCVOS | [SeCVOS](https://huggingface.co/datasets/OpenIXCLab/SeCVOS) | `SECVOS_ROOT` | `JPEGImages/`, `Annotations/` |
-| Cut-VOS | Cut-VOS (Hu et al., AAAI 2026) | `CUTVOS_ROOT` | `frames/`, `masks/` |
+| Cut-VOS | [Cut-VOS](https://huggingface.co/datasets/FudanCVL/Cut-VOS) | `CUTVOS_ROOT` | `frames/`, `masks/` |
 
 ## Evaluation
 
-Each script writes the predicted masks to `$OUTPUT_DIR/Annotations`, per-object results to
-`$OUTPUT_DIR/results.json`, and the corrector's close-ups and call records to `$OUTPUT_DIR/zoom_v3`. `VIDEO_IDS_FILE` (one video id per line) restricts a run to a subset of
-the videos, so a benchmark can be split across GPUs.
+Each run script writes:
+
+- `$OUTPUT_DIR/Annotations/`: predicted masks, in the benchmark's format;
+- `$OUTPUT_DIR/results.json`: per-object results;
+- `$OUTPUT_DIR/zoom_v3/`: the corrector's close-ups and call records.
+
+Set `VIDEO_IDS_FILE` (one video id per line) to run a subset of the videos, for example to split a
+benchmark across GPUs.
 
 ### SA-V test
 
@@ -96,8 +127,8 @@ export SAV_BENCH_ROOT=/path/to/sam2/sav_dataset
 OUTPUT_DIR=out/sav bash scripts/run_sav.sh
 ```
 
-`SAV_BENCH_ROOT` points at the official SA-V evaluator (`utils/sav_benchmark.py` of the
-[SAM 2](https://github.com/facebookresearch/sam2) repository); the official J&F is written to
+`SAV_BENCH_ROOT` points at the official SA-V evaluator (`utils/sav_benchmark.py` in the
+[SAM 2](https://github.com/facebookresearch/sam2) repository). The official J&F is written to
 `results.json` (`official_J_and_F`).
 
 ### LVOS v2 val
@@ -125,7 +156,8 @@ export CUTVOS_ROOT=/path/to/Cut-VOS
 OUTPUT_DIR=out/cutvos bash scripts/run_cutvos.sh
 ```
 
-Score `out/cutvos/Annotations` with the official Cut-VOS evaluation.
+Score `out/cutvos/Annotations` with the official Cut-VOS evaluation
+([project page](https://henghuiding.com/SAAS/)).
 
 ### SAM 2.1 and SeC
 
@@ -141,16 +173,28 @@ export SEC_REPO=$PWD/SeC SEC_CHECKPOINT=/path/to/SeC-4B
 PYTHONPATH=$SEC_REPO TRACKER=sec DATASET=lvos OUTPUT_DIR=out/sec_lvos bash scripts/run_transfer.sh
 ```
 
-`DATASET` is `secvos` or `lvos`; the outputs are scored as above.
+`DATASET` is `secvos` or `lvos`. The outputs are scored as above.
 
-## Using the failure detector with other SAM-based trackers
+## Using the failure detector with other trackers
 
 The failure detector needs no training and no VLM. It runs per object and per frame during
 propagation and reads only quantities that a SAM 2-style tracker already computes. Its constants are
-fixed and were used unchanged for SAM 3, SAM 2.1 and SeC on all benchmarks, so a new tracker needs
-no re-tuning.
+fixed and were used unchanged for SAM 3, SAM 2.1 and SeC on all benchmarks, so a new tracker needs no
+re-tuning.
 
-**Inputs.** For each object and frame, the detector reads the predicted mask and these signals:
+It raises two kinds of alarm:
+
+- **Wrong object.** The mask is non-empty, but the tracker has drifted to another object or to the
+  background.
+- **Missed object.** The mask is empty, but the object is probably still visible.
+
+On an alarm, VIGIL calls the corrector on that frame. With another tracker, any recovery
+(re-prompting, re-detection, a human check) can react in the same way.
+
+<details>
+<summary><b>Signals</b></summary>
+
+For each object and frame, the detector reads the predicted mask and these signals:
 
 | Signal | Source in the tracker |
 |---|---|
@@ -165,37 +209,60 @@ no re-tuning.
 | `jb_iou_gt` | IoU between the prompt mask and a decode of the prompted frame that uses only this frame's memory |
 
 The evidence score `s1` is the mean of `1 - x` over `eff_iou`, `objectness_n`, `mid_cos_anchor` and
-`bank_eff_mean` (signals that are missing are skipped; `ClosedLoopDetector.evidence_score`). The last three
-signals are self-checks that `SelfCheckProbe` computes: it re-runs the tracker's `track_step` with a
-restricted memory and reads the decoder outputs through `_forward_sam_heads`. The self-check score is the
-mean of `1 - x` over them (`ClosedLoopDetector.self_check_score`). Signals are computed only on frames with
-a non-empty mask.
+`bank_eff_mean`. Missing signals are skipped (`ClosedLoopDetector.evidence_score`).
 
-**Tracker interface.** The signals use the SAM 2 video-predictor interface: `inference_state["output_dict"]`
-with per-frame outputs (`iou_score`, `eff_iou_score`, `maskmem_features`, `maskmem_pos_enc`),
-`consolidated_frame_inds`, `track_step`, `_forward_sam_heads`, `_get_image_feature`, and the memory-bank
-selection `frame_filter`, `num_maskmem`, `memory_temporal_stride_for_eval`. SAM 3 provides all of them.
-For SAM 2.1 and SeC, `vigil/transfer/sam2_adapter.py` and `vigil/transfer/sec_adapter.py` add the
-missing parts: they store the best hypothesis IoU as `iou_score`, compute `eff_iou_score` with the
-formula above, implement `frame_filter` with the tracker's own memory-bank rule, keep one object per
-inference state, and forward `_forward_sam_heads` so that the probe can wrap it. Another SAM 2-family
-tracker needs the same thin adapter.
+The last three signals are self-checks computed by `SelfCheckProbe`. It re-runs the tracker's
+`track_step` with a restricted memory and reads the decoder outputs through `_forward_sam_heads`. The
+self-check score is the mean of `1 - x` over them (`ClosedLoopDetector.self_check_score`).
 
-**Outputs.** `FailureTrigger` turns the signals into two calls:
+Signals are computed only on frames with a non-empty mask.
 
-- **C1 (commission):** an episode opens when `s1 >= 0.06`; the detector accumulates
-  `max(s1, self-check score) - 0.15` over the episode and confirms it when the sum reaches 3 and the log mask
-  area has changed by at least 0.2. C1 fires when a confirmation comes
-  with `s1 >= 0.24865`. The track is likely on the wrong object.
-- **A2 (absence):** while the mask is empty, the trigger polls every 0.5 s (12 frames at 24 fps,
-  3 frames at 6 fps). A2 fires when the object-score logit is at least -2.859375. The object is likely
-  still visible although the tracker reports it absent.
+</details>
 
-In VIGIL a fire calls the corrector on that frame; after a correction, propagation restarts from
-that frame with the new prompt and both detector states are reset. With another tracker, any recovery
-(re-prompting, re-detection, a human check) can react to the fire in the same way.
+<details>
+<summary><b>Alarm rules</b></summary>
 
-Run the example from the repository root (or put it on `PYTHONPATH`) so that `vigil` is importable.
+`FailureTrigger` turns the signals into the two alarms:
+
+- **Wrong object (C1).** An episode opens when `s1 >= 0.06`. Over the episode, the detector accumulates
+  `max(s1, self-check score) - 0.15`. It confirms the episode when the sum reaches 3 and the log mask
+  area has changed by at least 0.2. The alarm fires when a confirmation comes with `s1 >= 0.24865`.
+- **Missed object (A2).** While the mask is empty, the trigger polls every 0.5 s (12 frames at 24 fps,
+  3 frames at 6 fps). The alarm fires when the object-score logit is at least -2.859375.
+
+After a correction, propagation restarts from that frame with the new prompt, and both detector
+states are reset.
+
+</details>
+
+<details>
+<summary><b>Tracker interface</b></summary>
+
+The signals use the SAM 2 video-predictor interface:
+
+- `inference_state["output_dict"]` with per-frame outputs (`iou_score`, `eff_iou_score`,
+  `maskmem_features`, `maskmem_pos_enc`) and `consolidated_frame_inds`;
+- `track_step`, `_forward_sam_heads` and `_get_image_feature`;
+- the memory-bank selection `frame_filter`, `num_maskmem` and `memory_temporal_stride_for_eval`.
+
+SAM 3 provides all of them. For SAM 2.1 and SeC, `vigil/transfer/sam2_adapter.py` and
+`vigil/transfer/sec_adapter.py` add the missing parts. They:
+
+- store the best hypothesis IoU as `iou_score`;
+- compute `eff_iou_score` with the formula above;
+- implement `frame_filter` with the tracker's own memory-bank rule;
+- keep one object per inference state;
+- forward `_forward_sam_heads` so that the probe can wrap it.
+
+Another SAM 2-family tracker needs the same thin adapter.
+
+</details>
+
+<details>
+<summary><b>Example</b></summary>
+
+Run from the repository root (or put it on `PYTHONPATH`) so that `vigil` can be imported.
+`on_fire` receives `"C1"` (wrong object) or `"A2"` (missed object) and returns `True` if it changed the track.
 
 ```python
 import numpy as np
@@ -258,6 +325,8 @@ def track(tracker, state, init_frame, init_mask, num_frames, fps, on_fire):
             trig.reset()
     probe.close()
 ```
+
+</details>
 
 ## Citation
 
