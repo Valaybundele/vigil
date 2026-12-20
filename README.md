@@ -1,31 +1,37 @@
+<div align="center">
+
 # Evidence-Driven Failure Diagnosis and Recovery for Video Object Segmentation
 
-Anonymous authors · Code for **VIGIL**
+**Valay Bundele** · **Susmit Agrawal** · **Mehran Hosseinzadeh** · **Hendrik P. A. Lensch**
+
+University of Tübingen
+
+[![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey.svg)](LICENSE)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-blue.svg)
+![PyTorch 2.8](https://img.shields.io/badge/PyTorch-2.8-ee4c2c.svg)
+
+</div>
 
 <p align="center">
   <img src="assets/pipeline.png" width="100%">
 </p>
 
-VIGIL adds failure diagnosis and recovery to a frozen SAM 3 tracker. A training-free failure detector
-decides when to inspect the track. A VLM corrector (Qwen3.5-4B + LoRA), which can zoom in before it answers, then keeps the mask, re-prompts
-SAM 3 with a box, or erases the mask, and the correction is applied only when the corrector is
-confident. The same corrector also runs on SAM 2.1 and SeC without retraining.
+**VIGIL** adds failure diagnosis and recovery to a frozen SAM 3 tracker. A training-free failure
+detector decides when to inspect the track. A VLM corrector (Qwen3.5-4B + LoRA), which can zoom in
+before it answers, then keeps the mask, re-prompts SAM 3 with a box, or erases the mask. The
+correction is applied only when the corrector is confident. The same corrector also runs on SAM 2.1
+and SeC without retraining.
 
-## Repository layout
+## Contents
 
-```
-vigil/
-  run.py                 evaluation driver: propagation, detector, corrector calls, commitment
-  sam3_tracker.py        SAM 3 loading, re-prompting, data loading and mask writing
-  detector/              failure detector (training-free)
-  corrector.py           VLM corrector: verdict, box and confidence
-  corrector_prompt.py    corrector prompt
-  corrector_views.py     frames and outlines shown to the corrector
-  zoom.py                active zoom
-  frame_selection.py     exemplar and context frames shown to the corrector
-  transfer/              SAM 2.1 and SeC adapters and driver
-scripts/                 one run script per benchmark, scoring scripts
-```
+1. [Installation](#installation)
+2. [Weights](#weights)
+3. [Data](#data)
+4. [Evaluation](#evaluation)
+5. [Other trackers: SAM 2.1 and SeC](#other-trackers-sam-21-and-sec)
+6. [Using the failure detector with other trackers](#using-the-failure-detector-with-other-trackers)
+7. [Repository layout](#repository-layout)
+8. [Citation](#citation)
 
 ## Installation
 
@@ -42,10 +48,11 @@ SAM 3 weights are downloaded from [facebook/sam3](https://huggingface.co/faceboo
 
 ## Weights
 
-The corrector weights (Qwen3.5-4B base and LoRA adapter) will be linked here upon publication.
+The corrector (Qwen3.5-4B base and LoRA adapter) is on Hugging Face:
+[valayy03/vigil-corrector](https://huggingface.co/valayy03/vigil-corrector).
 
 ```bash
-hf download <weights-repo> --local-dir models/vigil-corrector
+hf download valayy03/vigil-corrector --local-dir models/vigil-corrector
 export CORRECTOR_BASE=models/vigil-corrector/base
 export CORRECTOR_ADAPTER=models/vigil-corrector/adapter
 ```
@@ -61,16 +68,26 @@ export CORRECTOR_ADAPTER=models/vigil-corrector/adapter
 
 ## Evaluation
 
-Each run script writes:
+| Benchmark | Run | Score |
+|---|---|---|
+| SA-V test | `scripts/run_sav.sh` | written to `results.json` by the official SA-V evaluator |
+| LVOS v2 val | `scripts/run_lvos.sh` | `scripts/score_lvos.sh` |
+| SeCVOS | `scripts/run_secvos.sh` | `scripts/score_secvos.sh` |
+| Cut-VOS | `scripts/run_cutvos.sh` | official Cut-VOS evaluation ([project page](https://henghuiding.com/SAAS/)) |
 
-- `$OUTPUT_DIR/Annotations/`: predicted masks, in the benchmark's format;
-- `$OUTPUT_DIR/results.json`: per-object results;
-- `$OUTPUT_DIR/zoom_v3/`: the corrector's close-ups and call records.
+Each run script writes to `$OUTPUT_DIR`:
+
+| Output | Content |
+|---|---|
+| `Annotations/` | predicted masks, in the benchmark's format |
+| `results.json` | per-object results |
+| `zoom_v3/` | the corrector's close-ups and call records |
 
 Set `VIDEO_IDS_FILE` (one video id per line) to run a subset of the videos, for example to split a
 benchmark across GPUs.
 
-### SA-V test
+<details open>
+<summary><b>SA-V test</b></summary>
 
 ```bash
 export SAV_ROOT=/path/to/sav_test
@@ -82,7 +99,10 @@ OUTPUT_DIR=out/sav bash scripts/run_sav.sh
 [SAM 2](https://github.com/facebookresearch/sam2) repository). The official J&F is written to
 `results.json` (`official_J_and_F`).
 
-### LVOS v2 val
+</details>
+
+<details>
+<summary><b>LVOS v2 val</b></summary>
 
 ```bash
 export LVOS_ROOT=/path/to/LVOSv2
@@ -91,7 +111,10 @@ git clone https://github.com/LingyiHongfd/lvos-evaluation
 LVOS_EVAL=lvos-evaluation PRED_DIR=out/lvos/Annotations bash scripts/score_lvos.sh
 ```
 
-### SeCVOS
+</details>
+
+<details>
+<summary><b>SeCVOS</b></summary>
 
 ```bash
 export SECVOS_ROOT=/path/to/SeCVOS
@@ -100,17 +123,24 @@ git clone https://github.com/OpenIXCLab/SeC
 SEC_REPO=SeC PRED_DIR=out/secvos/Annotations bash scripts/score_secvos.sh
 ```
 
-### Cut-VOS
+</details>
+
+<details>
+<summary><b>Cut-VOS</b></summary>
 
 ```bash
 export CUTVOS_ROOT=/path/to/Cut-VOS
 OUTPUT_DIR=out/cutvos bash scripts/run_cutvos.sh
 ```
 
-Score `out/cutvos/Annotations` with the official Cut-VOS evaluation
-([project page](https://henghuiding.com/SAAS/)).
+Score `out/cutvos/Annotations` with the official Cut-VOS evaluation.
 
-### SAM 2.1 and SeC
+</details>
+
+## Other trackers: SAM 2.1 and SeC
+
+The same corrector runs on SAM 2.1 and SeC through `scripts/run_transfer.sh`. `TRACKER` is `sam2` or
+`sec`, and `DATASET` is `secvos` or `lvos`. The outputs are scored as above.
 
 ```bash
 # SAM 2.1
@@ -123,8 +153,6 @@ git clone https://github.com/OpenIXCLab/SeC && git -C SeC checkout 0a797af
 export SEC_REPO=$PWD/SeC SEC_CHECKPOINT=/path/to/SeC-4B
 PYTHONPATH=$SEC_REPO TRACKER=sec DATASET=lvos OUTPUT_DIR=out/sec_lvos bash scripts/run_transfer.sh
 ```
-
-`DATASET` is `secvos` or `lvos`. The outputs are scored as above.
 
 ## Using the failure detector with other trackers
 
@@ -279,16 +307,39 @@ def track(tracker, state, init_frame, init_mask, num_frames, fps, on_fire):
 
 </details>
 
+## Repository layout
+
+```
+vigil/
+├── run.py               evaluation driver: propagation, detector, corrector calls, commitment
+├── sam3_tracker.py      SAM 3 loading, re-prompting, data loading and mask writing
+├── detector/            failure detector (training-free)
+├── corrector.py         VLM corrector: verdict, box and confidence
+├── corrector_prompt.py  corrector prompt
+├── corrector_views.py   frames and outlines shown to the corrector
+├── frame_selection.py   exemplar and context frames shown to the corrector
+├── zoom.py              active zoom
+└── transfer/            SAM 2.1 and SeC adapters and driver
+scripts/                 one run script per benchmark, scoring scripts
+assets/                  figures
+```
+
 ## Citation
 
 ```bibtex
-@inproceedings{vigil2027,
-  title     = {Evidence-Driven Failure Diagnosis and Recovery for Video Object Segmentation},
-  author    = {Anonymous},
-  booktitle = {Under review},
-  year      = {2027}
+@misc{bundele2026vigil,
+  title  = {Evidence-Driven Failure Diagnosis and Recovery for Video Object Segmentation},
+  author = {Bundele, Valay and Agrawal, Susmit and Hosseinzadeh, Mehran and Lensch, Hendrik P. A.},
+  year   = {2026}
 }
 ```
+
+## Acknowledgements
+
+This code builds on [SAM 3](https://github.com/facebookresearch/sam3),
+[SAM 2](https://github.com/facebookresearch/sam2), [SeC](https://github.com/OpenIXCLab/SeC) and
+[Qwen3.5](https://huggingface.co/Qwen), and uses the official evaluation code of SA-V, LVOS, SeCVOS
+and Cut-VOS.
 
 ## License
 
