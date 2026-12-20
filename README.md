@@ -3,62 +3,13 @@
 Anonymous authors · Code for **VIGIL**
 
 <p align="center">
-  <img src="assets/teaser.png" width="100%">
-</p>
-
-When the target leaves the view, SAM 3 switches to a look-alike and does not recover. VIGIL detects the
-error, erases the wrong mask (orange) and re-identifies the target when it returns. Green masks have
-IoU > 0.5 with the ground truth; red masks do not.
-
-## Overview
-
-<p align="center">
   <img src="assets/pipeline.png" width="100%">
 </p>
 
-VIGIL adds failure diagnosis and recovery to a frozen SAM 3 tracker.
-
-- **When to inspect.** A training-free **failure detector** accumulates evidence from the tracker's
-  own temporal dynamics and calls for an inspection only when a failure is likely.
-- **What is wrong, and where.** A single VLM **corrector** (Qwen3.5-4B + LoRA) judges whether the
-  track is correct and, if it is not, localizes the target or reports that it is not visible. Before
-  it answers, it can request close-ups of the query frame (**active zoom**).
-- **Whether to commit.** A correction is written into the tracker's memory only when the corrector is
-  confident (**confidence-aware commitment**).
-
-The corrector sees the tracker only through outlines drawn on the frames and acts only through box or
-empty-mask prompts. The same corrector therefore also runs on SAM 2.1 and SeC without retraining.
-
-## Results
-
-| Method | SA-V test J&F | J | F | LVOS v2 val J&F | J | F | Cut-VOS J&F | J | F |
-|---|---|---|---|---|---|---|---|---|---|
-| SAM 3 | 84.4 | 80.4 | 88.4 | 88.2 | 84.4 | 92.2 | 72.9 | 71.1 | 74.8 |
-| VIGIL | **85.6** | **81.5** | **89.6** | **89.8** | **85.7** | **93.8** | **75.8** | **73.9** | **77.6** |
-
-SeCVOS, J&F by number of scene changes:
-
-| Method | 0 changes | 1 change | ≥2 changes | Overall |
-|---|---|---|---|---|
-| SAM 3 | 87.1 | 74.6 | 69.3 | 74.2 |
-| VIGIL | **87.4** | **80.7** | **77.1** | **79.5** |
-
-Other trackers, same corrector without retraining (SeCVOS J&F by number of scene changes, and LVOS v2 val J&F):
-
-| Tracker | 0 changes | 1 change | ≥2 changes | Overall | LVOS v2 |
-|---|---|---|---|---|---|
-| SeC | 84.2 | 69.6 | 67.5 | 70.0 | 86.5 |
-| SeC + VIGIL | **86.5** | **76.0** | **74.0** | **76.5** | **87.4** |
-| SAM 2.1 | 79.4 | 58.5 | 52.4 | 58.2 | 84.1 |
-| SAM 2.1 + VIGIL | **85.2** | **73.5** | **70.5** | **73.6** | **86.3** |
-
-Failure detector alone, precision / recall (%) of failures that last at least 1 s:
-
-| Tracker | SA-V test | LVOS v2 val | SeCVOS |
-|---|---|---|---|
-| SAM 3 | 44 / 86 | 58 / 79 | 34 / 76 |
-| SAM 2.1 | 45 / 87 | 63 / 91 | 57 / 89 |
-| SeC | 55 / 75 | 61 / 75 | 49 / 77 |
+VIGIL adds failure diagnosis and recovery to a frozen SAM 3 tracker. A training-free failure detector
+decides when to inspect the track. A VLM corrector (Qwen3.5-4B + LoRA), which can zoom in before it answers, then keeps the mask, re-prompts
+SAM 3 with a box, or erases the mask, and the correction is applied only when the corrector is
+confident. The same corrector also runs on SAM 2.1 and SeC without retraining.
 
 ## Repository layout
 
