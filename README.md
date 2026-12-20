@@ -330,14 +330,11 @@ assets/                  figures
 ## Citation
 
 ```bibtex
-@misc{bundele2026evidencedrivenfailurediagnosisrecovery,
-      title={Evidence-Driven Failure Diagnosis and Recovery for Video Object Segmentation}, 
-      author={Valay Bundele and Susmit Agrawal and Mehran Hosseinzadeh and Hendrik P. A. Lensch},
-      year={2026},
-      eprint={2611.38601},
-      archivePrefix={arXiv},
-      primaryClass={cs.CV},
-      url={https://arxiv.org/abs/2611.38601}, 
+@article{bundele2026evidence,
+  title={Evidence-Driven Failure Diagnosis and Recovery for Video Object Segmentation},
+  author={Bundele, Valay and Agrawal, Susmit and Hosseinzadeh, Mehran and Lensch, Hendrik PA},
+  journal={arXiv preprint arXiv:2611.38601},
+  year={2026}
 }
 ```
 
