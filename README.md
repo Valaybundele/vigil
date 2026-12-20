@@ -6,6 +6,8 @@
 
 University of Tübingen
 
+[![arXiv](https://img.shields.io/badge/arXiv-2611.38601-b31b1b.svg)](https://arxiv.org/abs/2611.38601)
+[![Project page](https://img.shields.io/badge/Project-Page-2ea44f.svg)](https://valaybundele.github.io/VIGIL)
 [![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey.svg)](LICENSE)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-blue.svg)
 ![PyTorch 2.8](https://img.shields.io/badge/PyTorch-2.8-ee4c2c.svg)
@@ -327,10 +329,14 @@ assets/                  figures
 ## Citation
 
 ```bibtex
-@misc{bundele2026vigil,
-  title  = {Evidence-Driven Failure Diagnosis and Recovery for Video Object Segmentation},
-  author = {Bundele, Valay and Agrawal, Susmit and Hosseinzadeh, Mehran and Lensch, Hendrik P. A.},
-  year   = {2026}
+@misc{bundele2026evidencedrivenfailurediagnosisrecovery,
+      title={Evidence-Driven Failure Diagnosis and Recovery for Video Object Segmentation}, 
+      author={Valay Bundele and Susmit Agrawal and Mehran Hosseinzadeh and Hendrik P. A. Lensch},
+      year={2026},
+      eprint={2611.38601},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/2611.38601}, 
 }
 ```
 
