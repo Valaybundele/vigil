@@ -47,7 +47,7 @@ EVERY_FRAME_ANNOTATED = ("lvos", "secvos", "cutvos")
 SIZE_HISTORY = 300
 SFD_POLL_FRAMES = {"sav": 12, "lvos": 3, "secvos": 3, "cutvos": 3}
 
-# Reference thresholds of the per-call gate-score record; they never block a correction.
+# Thresholds recorded per call in results.json for analysis only; they do not affect any correction.
 GATE_REF_IDENTITY_THR = 0.627
 GATE_REF_SIZE_LO = 0.5
 GATE_REF_SIZE_HI = 2.0
@@ -282,7 +282,7 @@ def eval_sequence(tracker, corrector, frame_paths, gt, obj_id, seq_id, args, ini
     pred_masks: Dict[int, np.ndarray] = {}
     recorded_frames: set = set()
 
-    # The first two annotated frames; only the first one (the initial frame) is shown to the corrector.
+    # Initial frame of the object (its first annotated frame).
     exemplar_paths: List[str] = []
     exemplar_bboxes: List[List[int]] = []
     exemplar_fidxs: List[int] = []
@@ -761,7 +761,7 @@ def eval_sequence(tracker, corrector, frame_paths, gt, obj_id, seq_id, args, ini
                             correction_bbox = None
                             correction_visible = None
 
-                    # Confidence-aware commitment: no commit when the verdict is not confident enough.
+                    # Confidence-aware commitment: commit only if the mean verdict log-prob is at least log(tau).
                     if args.corrector_verdict_logprob_min is not None and corrector_called:
                         vlps = [
                             r.get("verdict_mean_logprob")

@@ -16,8 +16,10 @@ ABSENCE_RULES = ("A1", "A2")
 class FailureTrigger:
     """Turns detector confirmations and empty-mask polls into corrector calls.
 
-    Commission: C1 fires on a confirmation with s1 >= tau_now; C2 re-checks s1 >= tau_wait wait_frames later.
-    Absence: every poll_frames empty frames, A1 fires on a low pointer cosine, A2 on objectness_logit >= tau_objectness.
+    VIGIL uses C1 and A2:
+      C1 (wrong object): fires on an episode confirmation with s1 >= tau_now.
+      A2 (missed object): every poll_frames consecutive empty frames, fires when objectness_logit >= tau_objectness.
+    C2 and A1 are alternative rules that VIGIL does not use.
     """
 
     def __init__(

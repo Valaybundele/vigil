@@ -132,7 +132,7 @@ class SeCTrackerAdapter:
         self._mllm_memory_size = mllm_memory_size
         self.device = next(sec_model.parameters()).device
         self.image_size = getattr(self._ge, "image_size", 1024)
-        self.use_memory_selection = True
+        self.use_memory_selection = True  # enables bank_eff_mean over the memory frames given by frame_filter
         self._start_by_od = {}
 
     def __getattr__(self, name):

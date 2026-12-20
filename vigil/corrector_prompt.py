@@ -2,7 +2,7 @@ import hashlib
 import random
 import re
 
-# The prompt is built as a base text plus edits, in the order the training prompts were built.
+# The prompt is a base text followed by a fixed sequence of edits.
 CONTEXT_CLAUSE = "selected from frames where the tracker reported high confidence."
 CONTEXT_CLAUSE_1FPS = (
     "selected at approximately one frame per second spanning the tracked history before the query (every annotated frame "

@@ -164,7 +164,7 @@ class SAM2TrackerAdapter:
         self._sam2 = sam2_predictor
         self.device = getattr(sam2_predictor, "device", torch.device("cpu"))
         self.image_size = getattr(sam2_predictor, "image_size", 1024)
-        self.use_memory_selection = True
+        self.use_memory_selection = True  # enables bank_eff_mean over the memory frames given by frame_filter
 
     def __getattr__(self, name):
         pred = self.__dict__.get("_sam2")

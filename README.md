@@ -19,8 +19,8 @@ University of Tübingen
 </p>
 
 **VIGIL** adds failure diagnosis and recovery to a frozen SAM 3 tracker. A training-free failure
-detector decides when to inspect the track. A VLM corrector (Qwen3.5-4B + LoRA), which can zoom in
-before it answers, then keeps the mask, re-prompts SAM 3 with a box, or erases the mask. The
+detector decides when to inspect the track. A VLM corrector (Qwen3.5-4B + LoRA), which requests
+close-up crops of the query frame before it answers, then keeps the mask, re-prompts SAM 3 with a box, or erases the mask. The
 correction is applied only when the corrector is confident. The same corrector also runs on SAM 2.1
 and SeC without retraining.
 
@@ -203,10 +203,11 @@ Signals are computed only on frames with a non-empty mask.
 <details>
 <summary><b>Alarm rules</b></summary>
 
-`FailureTrigger` turns the signals into the two alarms:
+`ClosedLoopDetector` tracks failure episodes, and `FailureTrigger` turns them into the two alarms:
 
-- **Wrong object (C1).** An episode opens when `s1 >= 0.06`. Over the episode, the detector accumulates
-  `max(s1, self-check score) - 0.15`. It confirms the episode when the sum reaches 3 and the log mask
+- **Wrong object (C1).** An episode opens when `s1 >= 0.06`. Each frame in the episode adds
+  `max(max(s1, self-check score) - 0.15, 0)`, weighted by the number of frames since the previous
+  episode frame. The detector confirms the episode when the sum reaches 3 and the log mask
   area has changed by at least 0.2. The alarm fires when a confirmation comes with `s1 >= 0.24865`.
 - **Missed object (A2).** While the mask is empty, the trigger polls every 0.5 s (12 frames at 24 fps,
   3 frames at 6 fps). The alarm fires when the object-score logit is at least -2.859375.

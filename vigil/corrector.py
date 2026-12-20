@@ -93,6 +93,7 @@ class TrackingVerifier:
             device = "cuda" if torch.cuda.is_available() else "cpu"
         self.device = device
 
+        # Resolve files of a local model directory without a hub lookup.
         if os.path.isdir(model_path):
             try:
                 import transformers.utils.hub as _hub
@@ -110,6 +111,7 @@ class TrackingVerifier:
             except Exception as e:
                 logger.warning(f"Could not patch the hub cache lookup: {e}")
 
+        # The adapter directory holds adapter_config.json, or a lora_adapter/ subdirectory next to huggingface/.
         adapter_path = None
         processor_path = os.path.join(model_path, "huggingface")
         if os.path.isfile(os.path.join(model_path, "lora_adapter", "adapter_config.json")):

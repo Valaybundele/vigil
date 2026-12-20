@@ -1,7 +1,8 @@
 class OnlineEpisodicDetector:
-    """Opens an episode when s1 >= t1, accumulates max(s1, s2) - k0 over it, and confirms once the
-    accumulated evidence reaches a_conf and the log mask area has jumped by at least `jump`.
-    An episode closes `merge` frames after its last s1 >= t1 frame."""
+    """Opens an episode when s1 >= t1. Each frame in the episode adds dt * max(max(s1, s2) - k0, 0), where dt is
+    the number of frames since the previous episode frame. Confirms once the sum reaches a_conf and the log mask area
+    has changed by at least `jump` between two episode frames. Closes at the first frame with s1 < t1 that comes at
+    least `merge` frames after the last frame with s1 >= t1."""
 
     def __init__(self, t1=0.06, a_conf=3.0, jump=0.2, k0=0.15, merge=24):
         self.t1, self.a_conf, self.jump, self.k0, self.merge = t1, a_conf, jump, k0, merge

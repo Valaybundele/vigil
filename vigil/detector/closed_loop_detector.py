@@ -9,13 +9,13 @@ from .online_detector import OnlineEpisodicDetector
 
 logger = logging.getLogger(__name__)
 
-# Episode detector: opens at s1 >= t1, confirms when the accumulated max(s1, s2) - k0 reaches a_conf and the log mask
-# area has jumped by >= jump; an episode closes merge frames after its last s1 >= t1 frame.
+# Episode detector (OnlineEpisodicDetector): opens at s1 >= t1; each frame in the episode adds
+# dt * max(max(s1, s2) - k0, 0); confirms when the sum reaches a_conf and the log mask area has changed by >= jump.
 EPISODE_PARAMS = dict(t1=0.06, a_conf=3.0, jump=0.2, k0=0.15, merge=24)
-ABSENCE_W = 24
+ABSENCE_W = 24  # consecutive empty masks that clear the episode state
 EVIDENCE_SIGNALS = ["eff_iou", "objectness_n", "mid_cos_anchor", "bank_eff_mean"]
-SELF_CHECK_SIGNALS = ["acdd_iou", "jb_iou_gt", "hyp_consensus"]
-NO_OBJ_GATE = 0.0
+SELF_CHECK_SIGNALS = ["acdd_iou", "jb_iou_gt", "hyp_consensus"]  # jb_iou_gt is compared with the initial prompt mask
+NO_OBJ_GATE = 0.0  # hyp_consensus is computed only when the objectness logit is above this value
 
 
 def _mask_iou(a, b):
@@ -234,7 +234,7 @@ def restore_tracker(tracker) -> bool:
 
 
 class ClosedLoopDetector:
-    """Sequential evidence accumulation (commission) and empty-mask run length (absence)."""
+    """Episode detector on frames with a non-empty mask; its state is cleared after absence_w consecutive empty masks."""
 
     def __init__(self, absence_w: int = ABSENCE_W):
         self.det = OnlineEpisodicDetector(**EPISODE_PARAMS)
