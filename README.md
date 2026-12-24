@@ -18,11 +18,11 @@ University of Tübingen
   <img src="assets/pipeline.png" width="100%">
 </p>
 
-**VIGIL** adds failure diagnosis and recovery to a frozen SAM 3 tracker. A training-free failure
+**VIGIL** adds failure diagnosis and recovery to frozen SAM 3. A training-free failure
 detector decides when to inspect the track. A VLM corrector (Qwen3.5-4B + LoRA), which requests
 close-up crops of the query frame before it answers, then keeps the mask, re-prompts SAM 3 with a box, or erases the mask. The
-correction is applied only when the corrector is confident. The same corrector also runs on SAM 2.1
-and SeC without retraining.
+correction is applied only when the corrector is confident. The same framework also works on SAM 2.1
+and SeC.
 
 ## Contents
 
